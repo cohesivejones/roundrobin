@@ -2,7 +2,9 @@ package main
 
 import (
 	"fmt"
+	"math/rand"
 	"os"
+	"time"
 )
 
 type Pair struct {
@@ -10,17 +12,27 @@ type Pair struct {
 	B string
 }
 
-// generateRounds returns rounds of unique pairings in a round-robin style
+func shuffle(names []string) []string {
+	rand.Seed(time.Now().UnixNano())
+	shuffled := make([]string, len(names))
+	copy(shuffled, names)
+
+	rand.Shuffle(len(shuffled), func(i, j int) {
+		shuffled[i], shuffled[j] = shuffled[j], shuffled[i]
+	})
+	return shuffled
+}
+
 func generateRounds(names []string) []struct {
 	RoundPairs []Pair
 	Sitter     string
 } {
 	n := len(names)
 	isOdd := n%2 != 0
-	var players []string
-	players = append(players, names...)
+	players := append([]string{}, names...) // Copy to avoid mutating original
+
 	if isOdd {
-		players = append(players, "BYE") // Add dummy to make even
+		players = append(players, "BYE") // Make count even
 	}
 
 	numRounds := len(players) - 1
@@ -60,11 +72,13 @@ func generateRounds(names []string) []struct {
 }
 
 func main() {
-	names := os.Args[1:]
-	if len(names) < 2 {
+	if len(os.Args) < 2 {
 		fmt.Println("Usage: go run roundrobin.go Name1 Name2 Name3 ...")
 		return
 	}
+
+	names := shuffle(os.Args[1:])
+	fmt.Printf("🔀 Randomized order: %v\n\n", names)
 
 	rounds := generateRounds(names)
 	for i, round := range rounds {
